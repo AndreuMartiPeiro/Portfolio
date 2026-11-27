@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pórtico de estación de autobuses — visor 3D</title>
+<meta name="description" content="Pórtico metálico de una estación de autobuses modelado en SAP2000, predimensionado por Navier y resuelto por el método de la rigidez. Visor 3D interactivo que monta la estructura y la calcula en el navegador para cada caso de carga.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230d0d0e'/><rect x='9' y='9' width='14' height='14' rx='7' fill='%23e8552b'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>if (/[?&]embed/.test(location.search)) document.documentElement.classList.add("embed");</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+  /* Tokens del sistema de diseño del portfolio (styles.css · DESIGN.md) */
+  :root {
+    --gray-950: #0d0d0e; --gray-900: #131315; --gray-850: #19191b; --gray-800: #202023; --gray-700: #2c2c30;
+    --gray-600: #45454a; --gray-500: #6e6e73; --gray-400: #8e8e93; --gray-300: #b4b4b8; --gray-200: #d6d6d8;
+    --gray-100: #ededec; --gray-50: #f7f7f6;
+    --accent: #e8552b; --accent-hover: #ff6b3d; --accent-deep: #b8401f; --accent-soft: rgba(232, 85, 43, 0.12); --accent-line: rgba(232, 85, 43, 0.4);
+    --on-accent: #111112;
+    --tertiary: #8aa1b9; --tertiary-soft: rgba(138, 161, 185, 0.12); --tertiary-line: rgba(138, 161, 185, 0.4);
+    --warn: #d4a441;
+    --bg: var(--gray-950); --bg-raised: var(--gray-900); --bg-elevated: var(--gray-850); --bg-sunken: rgba(0, 0, 0, 0.25);
+    --text: var(--gray-100); --text-2: var(--gray-400); --text-3: var(--gray-500);
+    --line: rgba(255, 255, 255, 0.08); --line-strong: rgba(255, 255, 255, 0.16);
+    --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif; --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Instrument Serif', Georgia, serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --fs-2xs: 0.6875rem; --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-base: 1rem;
+    --radius-xs: 2px; --radius-sm: 4px; --radius-md: 8px; --radius-pill: 999px;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --dur-1: 160ms; --dur-2: 320ms; --dur-3: 600ms; --dur-4: 1000ms;
+    --panel-bg: rgba(19, 19, 21, 0.9);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font-body); }
+  a { color: var(--accent-hover); }
+  button { font: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+  /* --- cabecera --- */
+  .hero .wrap { padding-top: 36px; padding-bottom: 22px; }
+  .back { font: 13px var(--font-mono); color: var(--gray-300); text-decoration: none; }
+  .back:hover { color: var(--text); }
+  .eyebrow { display: block; margin-top: 14px; font: 500 var(--fs-xs)/1.3 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(30px, 5vw, 52px); line-height: 1.05; margin: 12px 0 12px; letter-spacing: -.035em; }
+  h1 em { font-family: var(--font-serif); font-weight: 400; font-style: italic; letter-spacing: -.01em; }
+  .lede { max-width: 760px; color: var(--gray-300); margin: 0; }
+
+  /* --- escenario --- */
+  .stage { position: relative; height: min(78vh, 720px); min-height: 520px; background: var(--gray-900); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .viewport { position: absolute; inset: 0; overflow: hidden; }
+  .viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+  .labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }   /* contexto propio: CSS2D ordena con z-index */
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); font: 13px var(--font-mono); }
+
+  .panel { position: absolute; z-index: 2; top: 12px; left: 12px; width: 264px; background: var(--panel-bg); border: 1px solid var(--gray-700);
+    border-radius: var(--radius-md); padding: 12px 14px 10px; font-size: 13px; backdrop-filter: blur(6px);
+    transition: opacity var(--dur-2) var(--ease-out); max-height: calc(100% - 24px); overflow-y: auto; }
+  .panel.is-busy { opacity: .4; pointer-events: none; }
+  .panel h4 { display: flex; justify-content: space-between; margin: 0 0 6px; font: 500 var(--fs-2xs)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+  .panel h4 span { color: var(--text); letter-spacing: 0; }
+  .grp + .grp { margin-top: 12px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .seg-3 { grid-template-columns: repeat(3, 1fr); }
+  .seg-4 { grid-template-columns: repeat(4, 1fr); }
+  .seg.sub { margin-top: 4px; }
+  .seg button { min-height: 32px; padding: 5px 6px; font-size: 12.5px; line-height: 1.2; color: var(--gray-300); background: var(--gray-850);
+    border: 1px solid var(--gray-700); border-radius: var(--radius-sm); cursor: pointer;
+    transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+  .seg button:hover { color: var(--text); border-color: var(--line-strong); }
+  .seg button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+  .seg button small { display: block; font: 10.5px var(--font-mono); color: var(--text-2); }
+  .seg button:focus-visible, .views button:focus-visible, .mbtn:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  input[type=range] { width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
+  .lect { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; }
+  .lect dt { color: var(--text-2); }
+  .lect dd { margin: 0; text-align: right; font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .lect .vacio { grid-column: 1 / -1; color: var(--text-2); }
+  .chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--gray-300); cursor: pointer; font-size: 12.5px; }
+  .chk input { accent-color: var(--accent); margin: 0; }
+
+  .legend { position: absolute; z-index: 2; right: 12px; bottom: 12px; width: 250px; background: var(--panel-bg); border: 1px solid var(--gray-700);
+    border-radius: var(--radius-md); padding: 9px 11px 8px; font-size: 12px; }
+  .legend .t { color: var(--text); margin-bottom: 6px; }
+  .legend canvas { width: 100%; height: 8px; border-radius: 2px; display: block; }
+  .legend .ticks { display: flex; justify-content: space-between; font: 11px var(--font-mono); color: var(--text-2); margin-top: 3px; }
+  .legend .sw { display: flex; align-items: center; gap: 8px; color: var(--gray-300); margin-top: 3px; }
+  .legend .sw i { flex: none; width: 14px; height: 8px; border-radius: 2px; border: 1px solid; }
+  .legend .n { color: var(--text-2); margin-top: 6px; font-size: 11px; line-height: 1.4; }
+  .rt { grid-column: 1 / -1; width: 100%; margin-top: 6px; border-collapse: collapse; font: 11px var(--font-mono); }
+  .rt th, .rt td { padding: 1px 4px; border: 0; text-align: right; color: var(--gray-300); font-weight: 400; }
+  .rt th { color: var(--text-2); }
+  .rt th:first-child, .rt td:first-child { text-align: left; }
+
+  .mbar { position: absolute; z-index: 2; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 290px); }
+  .mpaso { font: 12px var(--font-mono); color: var(--gray-300); background: var(--panel-bg); border: 1px solid var(--gray-700); border-radius: var(--radius-sm); padding: 6px 10px; }
+  .mpaso b { color: var(--accent); font-weight: 500; margin-right: 6px; }
+  .mbtn { font: 12px var(--font-mono); color: var(--text); background: var(--gray-850); border: 1px solid var(--gray-700); border-radius: var(--radius-pill); padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .mbtn:hover { border-color: var(--accent); }
+
+  .tip { position: absolute; z-index: 3; pointer-events: none; background: var(--gray-50); color: var(--gray-950); border-radius: var(--radius-sm); padding: 6px 9px; font: 12px/1.45 var(--font-mono);
+    transform: translate(14px, 14px); display: none; white-space: nowrap; }
+  .tip b { font-weight: 500; }
+
+  /* etiquetas 3D (CSS2D) */
+  .lbl { font: 11px/1.35 var(--font-mono); color: var(--text); background: var(--panel-bg); border: 1px solid var(--gray-700); border-radius: var(--radius-xs); padding: 2px 5px; white-space: nowrap; }
+  .lbl.q { color: var(--accent-hover); border-color: var(--accent-line); }
+  .lbl.r { color: var(--text); border-color: var(--tertiary-line); }
+  .lbl.r span { color: var(--text-2); }
+  .lbl.d { padding: 1px 4px; font-size: 10.5px; }
+  .lbl.nd { color: var(--text-2); background: none; border: 0; padding: 0; font-size: 11px; }
+
+  .views { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px 12px 6px; }
+  .views button { font: 500 13px var(--font-body); color: var(--gray-300); background: var(--gray-850); border: 1px solid var(--gray-700); padding: 6px 14px; border-radius: var(--radius-pill); cursor: pointer;
+    transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+  .views button:hover, .views button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+  .viewer-hint { font: 12px var(--font-mono); color: var(--text-2); text-align: center; padding: 2px 12px 22px; }
+
+  @media (max-width: 760px) {
+    .stage { height: auto; min-height: 0; display: flex; flex-direction: column; }
+    .viewport { position: relative; inset: auto; height: 56vh; min-height: 300px; }
+    .panel { position: static; width: auto; max-height: none; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; backdrop-filter: none; }
+    .grp + .grp { margin-top: 0; }
+    .grp.ancho, .lect, .chk { grid-column: 1 / -1; }
+    .lect { margin-top: 0; }
+    .chk { margin-top: 0; }
+    .legend { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 6px 9px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; }
+    .legend .t { width: 100%; margin-bottom: 0; }
+    .legend .sw { margin-top: 0; }
+    .legend canvas, .legend .ticks { width: 100%; }
+    .legend .n { display: none; }
+    .mbar { left: 8px; top: 8px; bottom: auto; max-width: calc(100% - 16px); }
+    .mpaso { font-size: 11px; }
+  }
+
+  /* --- contenido --- */
+  section { padding: 44px 0 6px; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 26px; margin: 0 0 6px; letter-spacing: -.025em; }
+  .sub { color: var(--text-2); margin: 0 0 20px; max-width: 780px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+  .pila { display: grid; gap: 14px; }
+  .card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px; }
+  .card h3 { margin: 0 0 10px; font: 500 var(--fs-2xs)/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+  .card dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-size: 14px; }
+  .card dt { color: var(--text-2); }
+  .card dd { margin: 0; text-align: right; font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg-raised); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  caption { text-align: left; padding: 12px 14px 4px; font: 500 var(--fs-2xs)/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td { font-family: var(--font-mono); font-size: 12.5px; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 500; color: var(--text-2); font-size: 12.5px; }
+  tr:last-child td { border-bottom: 0; }
+  .ok { color: var(--tertiary); }
+  .resumen { margin: 14px 0 0; font: 13px var(--font-mono); color: var(--gray-300); }
+  ul.lim { margin: 0; padding-left: 20px; color: var(--gray-300); } ul.lim li { margin: 5px 0; }
+  footer { color: var(--text-2); font-size: 13px; padding: 40px 0 48px; }
+
+  /* incrustado en el portfolio */
+  .embed .hero, .embed .viewer-hint, .embed main { display: none; }
+  .embed body { background: var(--gray-900); }
+  .embed .stage { height: calc(100vh - 52px); min-height: 0; border-top: 0; }
+  .embed .views { padding: 10px 8px; border-top: 0; }
+  @media (max-width: 760px) {
+    .embed .stage { height: auto; }
+    .embed .viewport { height: clamp(300px, calc(100vh - 620px), 560px); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <a class="back" href="../#/project/portico">← Portfolio</a>
+    <span class="eyebrow">Análisis y Dinámica de Estructuras · SAP2000 · Método de la rigidez</span>
+    <h1>Pórtico de una estación de <em>autobuses</em></h1>
+    <p class="lede">Pórtico intermedio de una nave de pórticos cada 5 m, modelado en SAP2000, predimensionado por Navier y resuelto a mano por el método de la rigidez. El visor monta la estructura y la vuelve a calcular en tu navegador (45 grados de libertad) para cada caso de carga.</p>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <div class="viewport" id="viewport">
+    <div class="loading" id="loading">cargando el visor…</div>
+    <div class="tip" id="tip"></div>
+    <div class="legend" id="legend" hidden></div>
+    <div class="mbar" id="mbar">
+      <span class="mpaso" id="mpaso" aria-live="polite"></span>
+      <button type="button" class="mbtn" id="mbtn">Saltar</button>
+    </div>
+  </div>
+  <aside class="panel is-busy" id="panel" aria-label="Controles del visor">
+    <div class="grp ancho">
+      <h4>Carga</h4>
+      <div class="seg" role="group" aria-label="Caso de carga">
+        <button type="button" data-caso="cm" aria-pressed="false">Carga muerta</button>
+        <button type="button" data-caso="nieve" aria-pressed="false">Nieve</button>
+        <button type="button" data-caso="forjado" aria-pressed="false">Forjado</button>
+        <button type="button" data-caso="total" aria-pressed="false">Total</button>
+      </div>
+    </div>
+    <div class="grp ancho">
+      <h4>Perfiles de cubierta y pilares</h4>
+      <div class="seg" role="group" aria-label="Juego de perfiles">
+        <button type="button" data-perf="inicial" aria-pressed="false">Iniciales<small>IPE400</small></button>
+        <button type="button" data-perf="final" aria-pressed="true">Definitivos<small>IPE330</small></button>
+      </div>
+    </div>
+    <div class="grp ancho">
+      <h4>Amplificación <span id="amp-val">×25</span></h4>
+      <input type="range" id="amp" min="0" max="100" step="1" value="50" aria-label="Factor de amplificación de la deformada">
+    </div>
+    <div class="grp ancho">
+      <h4>Resultados</h4>
+      <div class="seg seg-3" role="group" aria-label="Resultado mostrado">
+        <button type="button" data-vista="deformada" aria-pressed="true">Deformada</button>
+        <button type="button" data-vista="reacciones" aria-pressed="false">Reacciones</button>
+        <button type="button" data-vista="esfuerzos" aria-pressed="false">Esfuerzos</button>
+      </div>
+      <div class="seg seg-4 sub" id="esf" role="group" aria-label="Esfuerzo" hidden>
+        <button type="button" data-esf="N" aria-pressed="false">N</button>
+        <button type="button" data-esf="V" aria-pressed="false">V</button>
+        <button type="button" data-esf="M" aria-pressed="true">M</button>
+        <button type="button" data-esf="sig" aria-pressed="false">σ/fy</button>
+      </div>
+    </div>
+    <dl class="lect" id="lect"></dl>
+    <label class="chk"><input type="checkbox" id="nudos"> Numeración de nudos</label>
+  </aside>
+</div>
+<div class="views" role="group" aria-label="Vistas predefinidas">
+  <button type="button" data-view="iso" aria-pressed="true">Isométrica</button>
+  <button type="button" data-view="frontal" aria-pressed="false">Pórtico</button>
+  <button type="button" data-view="lateral" aria-pressed="false">Lateral</button>
+  <button type="button" data-view="planta" aria-pressed="false">Planta</button>
+</div>
+<div class="viewer-hint">arrastra para girar · rueda o pellizco para acercar · clic derecho o dos dedos para desplazar · pasa el cursor por las barras para leer los esfuerzos</div>
+
+<main class="wrap">
+  <section>
+    <h2>Validación en vivo</h2>
+    <p class="sub">Las reacciones de abajo las acaba de calcular tu navegador con el mismo método de la rigidez que el trabajo (32 grados de libertad libres) y se comparan con las que dio SAP2000 para el caso TOTAL. El momento se da en el convenio de SAP2000 (RY positivo horario).</p>
+    <div class="pila" id="validacion"></div>
+    <p class="resumen" id="val-resumen"></p>
+  </section>
+
+  <section>
+    <h2>Datos del modelo</h2>
+    <p class="sub">Pórtico plano en el plano XZ, barras de Euler-Bernoulli con deformación axial y sin deformación por cortante, nudos rígidos. No se considera el peso propio ni coeficientes de mayoración.</p>
+    <div class="cards">
+      <div class="card"><h3>Geometría</h3><dl>
+        <dt>Inclinación de faldones α</dt><dd>37°</dd>
+        <dt>Pilares exteriores H</dt><dd>6,6 m</dd>
+        <dt>Planta baja h</dt><dd>3,5 m</dd>
+        <dt>Vanos L1 / L2</dt><dd>13,0 / 4,30 m</dd>
+        <dt>Voladizos del forjado</dt><dd>1,0 m</dd>
+        <dt>Cumbreras</dt><dd>z ≈ 11,50 m</dd></dl></div>
+      <div class="card"><h3>Cargas (ancho tributario 5 m)</h3><dl>
+        <dt>Carga muerta de cubierta</dt><dd>1,5 kN/m² → 7,5 kN/m</dd>
+        <dt>Nieve (1400 m, zona 6)</dt><dd>3,3 kN/m² → 16,5 kN/m</dd>
+        <dt>Forjado (uso + muerta)</dt><dd>7,5 kN/m² → 37,5 kN/m</dd>
+        <dt>Cubierta, por m de faldón</dt><dd>× cos 37° = 0,799</dd>
+        <dt>Carga vertical total</dt><dd>1021,5 kN</dd></dl></div>
+      <div class="card"><h3>Secciones</h3><dl>
+        <dt>Cubierta y pilares ext.</dt><dd>IPE400 → IPE330</dd>
+        <dt>Forjado</dt><dd>IPE200</dd>
+        <dt>Pilares interiores</dt><dd>hormigón 25×25</dd>
+        <dt>Acero S355</dt><dd>E 210 GPa · fy 355 MPa</dd>
+        <dt>Hormigón C30/37</dt><dd>Ecm 33 GPa</dd></dl></div>
+      <div class="card"><h3>Apoyos</h3><dl>
+        <dt>Empotramientos</dt><dd>nudos 1, 6 y 12</dd>
+        <dt>Articulaciones</dt><dd>nudos 8 y 15</dd>
+        <dt>Grado de hiperestaticidad</dt><dd>10</dd>
+        <dt>GDL libres (completo / simetría)</dt><dd>32 / 15</dd></dl></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Qué hay detrás del visor</h2>
+    <ul class="lim">
+      <li><b>Cálculo real, no una animación pregrabada.</b> Cada botón ensambla la matriz de rigidez global (14 barras, 45 GDL), resuelve el sistema y obtiene reacciones y esfuerzos; las pruebas automáticas comprueban que coincide con SAP2000 en reacciones, desplazamientos y esfuerzos en todas las estaciones.</li>
+      <li><b>Deformada.</b> Interpolación de Hermite de la flexión y lineal del axil entre los desplazamientos nodales, como en las figuras del informe, amplificada con el factor elegido.</li>
+      <li><b>Esfuerzos.</b> N, V y M en el plano del pórtico central (M del lado de la fibra traccionada) y σ/fy por Navier, σ = |N|/A + |M|/Wel, en 201 secciones por barra. Los pilares de hormigón no se comprueban, como indica el enunciado.</li>
+      <li><b>Lo ilustrativo.</b> El resto de pórticos de la nave son iguales al calculado; las correas, las vigas de atado y la losa del forjado sólo dan contexto y no forman parte del cálculo.</li>
+    </ul>
+  </section>
+
+  <footer>SAP2000 v27 · programa propio de cálculo matricial en Python, traducido a JavaScript · visor 3D con three.js</footer>
+</main>
+
+<script src="solver.js?v=20261127-1"></script>
+<script src="sap.js?v=20261127-1"></script>
+<script type="module" src="visor.js?v=20261127-1"></script>
+</body>
+</html>
