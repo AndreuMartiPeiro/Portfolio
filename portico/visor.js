@@ -56,7 +56,7 @@ const NAVE = [-15, -10, -5, 0, 5, 10, 15], CEN = 3;  // pórticos cada 5 m; el c
 const V3 = (x, z, zf = 0) => new THREE.Vector3(x - X0, z, zf);
 
 // ---------------------------------------------------------------- estado
-const st = { caso: null, perf: 'final', vista: 'deformada', esf: 'M', amp: 25, ampTocado: false,
+const st = { caso: null, perf: 'final', vista: 'deformada', esf: 'M', amp: 50,
   ampNow: 0, mix: 1, from: null, to: null, sucio: true, montando: false, nudos: false };
 const CACHE = {};
 const resultado = (perf, caso) => CACHE[perf + caso] || (CACHE[perf + caso] = prepara(S.resolver(perf, caso)));
@@ -233,6 +233,37 @@ function etiqueta(html, cls, pos, parent, abajo) {
 const gNudos = new THREE.Group(); scene.add(gNudos);
 for (const [n, [x, z]] of Object.entries(S.NODOS)) etiqueta(n, 'nd', V3(x, z).add(new THREE.Vector3(0.35, 0.35, 0)), gNudos);
 visible(gNudos, false);
+
+// ---------------------------------------------------------------- cotas del enunciado (pórtico central)
+const gCotas = new THREE.Group(); gCotas.position.z = NAVE[NAVE.length - 1]; scene.add(gCotas);   // en el pórtico delantero: misma geometría, sin nada delante
+{
+  const { H, h, L1, L2, vol, zc, alfa } = S.P, seg = [], tic = 0.22;
+  const cota = (x1, z1, x2, z2, txt, dx = 0, dz = 0) => {
+    const a = V3(x1, z1), b = V3(x2, z2), d = b.clone().sub(a).normalize(), n = new THREE.Vector3(-d.y, d.x, 0).multiplyScalar(tic);
+    seg.push(a, b, a.clone().add(n), a.clone().sub(n), b.clone().add(n), b.clone().sub(n));
+    etiqueta(txt, 'ct', a.clone().add(b).multiplyScalar(0.5).add(new THREE.Vector3(dx, dz, 0)), gCotas);
+  };
+  cota(0, -1.1, L1, -1.1, 'L1 = 13,0 m'); cota(L1, -1.1, 2 * L1, -1.1, 'L1 = 13,0 m');
+  cota(L1 - L2, -2.2, L1, -2.2, 'L2 = 4,30 m'); cota(L1, -2.2, L1 + L2, -2.2, 'L2 = 4,30 m');
+  cota(-1.4, 0, -1.4, H, 'H = 6,6 m', -0.2); cota(2 * L1 + 1.4, 0, 2 * L1 + 1.4, zc, '11,50 m', 0.2);
+  cota(L1 + L2 + vol + 1.2, 0, L1 + L2 + vol + 1.2, h, 'h = 3,5 m', 0.2);
+  cota(L1 - L2 - vol, h + 0.9, L1 - L2, h + 0.9, '1,0 m', 0, 0.35);
+  // ángulo de los faldones en el nudo 2
+  const c2 = V3(0, H), r = 1.8, arc = [];
+  for (let k = 0; k <= 16; k++) { const t = alfa * Math.PI / 180 * k / 16; arc.push(c2.clone().add(new THREE.Vector3(r * Math.cos(t), r * Math.sin(t), 0))); }
+  for (let k = 0; k < 16; k++) seg.push(arc[k], arc[k + 1]);
+  seg.push(c2.clone(), c2.clone().add(new THREE.Vector3(r + 0.5, 0, 0)));
+  etiqueta('α = 37°', 'ct', c2.clone().add(new THREE.Vector3(r + 0.9, 0.55, 0)), gCotas);
+  const lc = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg),
+    new THREE.LineBasicMaterial({ color: col('--gray-400'), transparent: true, opacity: 0.8, depthTest: false }));
+  lc.renderOrder = 7; gCotas.add(lc);
+}
+let cotasVis = null;
+function verCotas() {
+  const t = st.montando ? (performance.now() - mont.t0) / 1000 : Infinity;
+  const v = $('#cotas').checked && st.vista === 'deformada' && t >= 4.6;
+  if (v !== cotasVis) { cotasVis = v; visible(gCotas, v); }
+}
 
 // ---------------------------------------------------------------- flechas de carga (pórtico central)
 const K_CARGA = 0.06;                                    // m de flecha por kN/m de proyección horizontal
@@ -460,6 +491,7 @@ function aplicarMontaje(t) {
   const pc = easeInOut(clamp(t / FIN, 0, 1));
   camera.position.lerpVectors(ajustada(...CAM0, 1.5), ajustada(...VISTAS.iso, 1.7), pc); controls.target.lerpVectors(CAM0[1], VISTAS.iso[1], pc);
   let k = 0; while (k + 1 < PASOS.length && t >= PASOS[k + 1][0]) k++;
+  verCotas();
   if (k !== mont.paso) { mont.paso = k; $('#mpaso').innerHTML = `<b>${PASOS[k][1]}</b>${PASOS[k][2]}`; }
 }
 function iniciarMontaje() {
@@ -473,7 +505,7 @@ function iniciarMontaje() {
 }
 function terminarMontaje() {
   aplicarMontaje(FIN + 1);
-  st.montando = false; controls.enabled = true;
+  st.montando = false; controls.enabled = true; verCotas();
   $('#panel').classList.remove('is-busy'); $('#mbtn').textContent = 'Repetir montaje';
   $('#mpaso').innerHTML = '<b>●</b>Pórtico central calculado · el resto, ilustrativo';
   $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === 'iso'));
@@ -481,15 +513,14 @@ function terminarMontaje() {
 $('#mbtn').addEventListener('click', () => st.montando ? terminarMontaje() : iniciarMontaje());
 
 // ---------------------------------------------------------------- interacción y estado
-const ampDe = v => v <= 0 ? 0 : Math.round(Math.pow(10, 2.7 * v / 100));           // deslizador logarítmico ×1–×500
-const sliderDe = a => a <= 0 ? 0 : clamp(Math.round(100 * Math.log10(a) / 2.7), 0, 100);
-const NICE = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 400, 500];
-function ampAuto(res) { const r = 0.06 * 2 * S.P.L1 / Math.max(res.umax, 1e-9); return NICE.filter(v => v <= r).pop() || 1; }
+// Amplificación única para todos los casos (no se reajusta al cambiar de carga, para que las deformadas sean comparables)
+const AMP_MAX = 150, LMAX = Math.log10(AMP_MAX);
+const ampDe = v => Math.max(1, Math.round(Math.pow(10, LMAX * v / 100)));          // deslizador logarítmico ×1–×150
+const sliderDe = a => clamp(Math.round(100 * Math.log10(Math.max(a, 1)) / LMAX), 0, 100);
 function ampObjetivo() { return st.caso && st.vista !== 'esfuerzos' ? st.amp : 0; }
 
 function seleccionarCaso(caso, instant) {
   const nuevo = caso ? resultado(st.perf, caso) : null;
-  if (caso && !st.ampTocado) { st.amp = ampAuto(nuevo); $('#amp').value = sliderDe(st.amp); }
   // se parte de lo que se ve ahora (si había una transición en curso, desde su estado final) hacia el caso nuevo
   st.from = st.to; st.to = nuevo; st.caso = caso;
   st.mix = 0; tween(st, 'mix', 1, instant ? 0 : 1300, easeOut, () => { st.from = null; });
@@ -519,6 +550,9 @@ function reflejarBotones() {
   $$('[data-vista]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === st.vista));
   $$('[data-esf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.esf === st.esf));
   $('#esf').hidden = st.vista !== 'esfuerzos';
+  const bloq = st.vista === 'esfuerzos';                 // en esfuerzos se dibuja la geometría sin deformar
+  $('#amp').disabled = bloq; $('#amp-grp').classList.toggle('is-off', bloq);
+  $('#amp').title = bloq ? 'Los diagramas se dibujan sobre la geometría sin deformar' : '';
   $('#amp-val').textContent = '×' + st.amp;
 }
 /** Recalcula todo lo que depende del estado (salvo la deformada, que se anima en el bucle). */
@@ -528,7 +562,7 @@ function refrescar() {
   if (!st.montando) FR.forEach((F, k) => { if (k !== CEN) for (const m of Object.values(F.mats)) opacidad(m, fantasma ? 0.06 : 1); });
   opacidad(ILU.mat, fantasma ? 0.04 : 1);
   if (!st.montando) ILU.matLosa.opacity = st.caso ? (fantasma ? 0.04 : 0.18) : 0.55;
-  construirReacciones(); construirDiagramas(); construirUtil();
+  construirReacciones(); construirDiagramas(); construirUtil(); verCotas();
   visible(CARGA.g, !!st.caso && st.vista !== 'esfuerzos');
   visible(REAC.g, !!st.caso && st.vista === 'reacciones');
   visible(DIAG.g, !!st.caso && st.vista === 'esfuerzos');
@@ -542,11 +576,13 @@ $$('[data-vista]').forEach(b => b.addEventListener('click', () => seleccionarVis
 $$('[data-esf]').forEach(b => b.addEventListener('click', () => { st.esf = b.dataset.esf; seleccionarVista('esfuerzos'); }));
 $$('[data-view]').forEach(b => b.addEventListener('click', () => { if (!st.montando) irA(b.dataset.view); }));
 $('#amp').addEventListener('input', e => {
-  st.ampTocado = true; st.amp = ampDe(+e.target.value); $('#amp-val').textContent = '×' + st.amp;
+  if (st.vista === 'esfuerzos') return;
+  st.amp = ampDe(+e.target.value); $('#amp-val').textContent = '×' + st.amp;
   const i = TW.findIndex(t => t.obj === st && t.key === 'ampNow'); if (i >= 0) TW.splice(i, 1);
   st.ampNow = ampObjetivo(); st.sucio = true; leyenda();
 });
 $('#nudos').addEventListener('change', e => visible(gNudos, e.target.checked));
+$('#cotas').addEventListener('change', verCotas);
 
 // ---------------------------------------------------------------- leyenda y lecturas
 function leyenda() {

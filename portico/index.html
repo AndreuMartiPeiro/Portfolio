@@ -80,12 +80,17 @@
   .seg button small { display: block; font: 10.5px var(--font-mono); color: var(--text-2); }
   .seg button:focus-visible, .views button:focus-visible, .mbtn:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   input[type=range] { width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
+  #amp-grp { transition: opacity var(--dur-2) var(--ease-out); }
+  #amp-grp.is-off { opacity: .35; }
+  #amp-grp.is-off input { cursor: not-allowed; }
   .lect { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; }
   .lect dt { color: var(--text-2); }
   .lect dd { margin: 0; text-align: right; font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
   .lect .vacio { grid-column: 1 / -1; color: var(--text-2); }
   .chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--gray-300); cursor: pointer; font-size: 12.5px; }
   .chk input { accent-color: var(--accent); margin: 0; }
+  .chks { display: flex; gap: 16px; flex-wrap: wrap; }
+  .lbl.ct { color: var(--gray-200); background: var(--panel-bg); border: 0; padding: 0 4px; font-size: 11px; }
 
   .legend { position: absolute; z-index: 2; right: 12px; bottom: 12px; width: 250px; background: var(--panel-bg); border: 1px solid var(--gray-700);
     border-radius: var(--radius-md); padding: 9px 11px 8px; font-size: 12px; }
@@ -130,9 +135,9 @@
     .panel { position: static; width: auto; max-height: none; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0;
       display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; backdrop-filter: none; }
     .grp + .grp { margin-top: 0; }
-    .grp.ancho, .lect, .chk { grid-column: 1 / -1; }
+    .grp.ancho, .lect, .chks { grid-column: 1 / -1; }
     .lect { margin-top: 0; }
-    .chk { margin-top: 0; }
+    .chks .chk { margin-top: 0; }
     .legend { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 6px 9px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; }
     .legend .t { width: 100%; margin-bottom: 0; }
     .legend .sw { margin-top: 0; }
@@ -185,7 +190,7 @@
     <a class="back" href="../#/project/portico">← Portfolio</a>
     <span class="eyebrow">Análisis y Dinámica de Estructuras · SAP2000 · Método de la rigidez</span>
     <h1>Pórtico de una estación de <em>autobuses</em></h1>
-    <p class="lede">Pórtico intermedio de una nave de pórticos cada 5 m, modelado en SAP2000, predimensionado por Navier y resuelto a mano por el método de la rigidez. El visor monta la estructura y la vuelve a calcular en tu navegador (45 grados de libertad) para cada caso de carga.</p>
+    <p class="lede">Una estación de autobuses de pórticos metálicos cada 5 m; se analiza uno de los intermedios. Se pide modelarlo en SAP2000, elegir los perfiles mínimos por Navier y resolverlo a mano por el método de la rigidez. El visor monta la nave con las cotas del enunciado y, para cada carga, vuelve a calcular el pórtico en tu navegador (45 grados de libertad).</p>
   </div>
 </header>
 
@@ -216,8 +221,8 @@
         <button type="button" data-perf="final" aria-pressed="true">Definitivos<small>IPE330</small></button>
       </div>
     </div>
-    <div class="grp ancho">
-      <h4>Amplificación <span id="amp-val">×25</span></h4>
+    <div class="grp ancho" id="amp-grp">
+      <h4>Amplificación <span id="amp-val">×50</span></h4>
       <input type="range" id="amp" min="0" max="100" step="1" value="50" aria-label="Factor de amplificación de la deformada">
     </div>
     <div class="grp ancho">
@@ -235,7 +240,7 @@
       </div>
     </div>
     <dl class="lect" id="lect"></dl>
-    <label class="chk"><input type="checkbox" id="nudos"> Numeración de nudos</label>
+    <div class="chks"><label class="chk"><input type="checkbox" id="cotas" checked> Cotas</label><label class="chk"><input type="checkbox" id="nudos"> Numeración de nudos</label></div>
   </aside>
 </div>
 <div class="views" role="group" aria-label="Vistas predefinidas">
@@ -300,6 +305,6 @@
 
 <script src="solver.js?v=20261127-1"></script>
 <script src="sap.js?v=20261127-1"></script>
-<script type="module" src="visor.js?v=20261127-1"></script>
+<script type="module" src="visor.js?v=20261127-3"></script>
 </body>
 </html>
