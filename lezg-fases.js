@@ -3,6 +3,8 @@
  * Fase 2: aeronave crítica (Tema 3) · Fase 3: pistas y vientos (Tema 4)
  * Fase 4: rodaje y plataforma (Tema 5), con calculadora de los tres segmentos y semáforo del dictamen
  * Fase 5: servidumbres y OLS (Tema 6), con calculadora de penetración en la aproximación de la 30R
+ * Fase 6: ayudas visuales (Tema 7) · Fase 7: edificio terminal (Tema 8) · Fase 8: lado tierra (Tema 9)
+ * Pestaña inicial «Resumen»: la respuesta global y el hilo entre temas. Las pestañas se numeran como los temas (02 = Tema 2…).
  */
 
 (function () {
@@ -12,11 +14,15 @@
   // Fases del proyecto (pestañas)
   // ==========================================
   window.LEZG_FASES = [
-    { id: 'demanda', label: 'Demanda 2025–2050' },
-    { id: 't3', label: 'Aeronave crítica B787-9' },
-    { id: 't4', label: 'Pistas y vientos' },
-    { id: 't5', label: 'Rodaje y plataforma' },
-    { id: 't6', label: 'Servidumbres y OLS' }
+    { id: 'resumen', label: 'Resumen' },
+    { id: 'demanda', label: 'Demanda' },
+    { id: 't3', label: 'Aeronave' },
+    { id: 't4', label: 'Pistas' },
+    { id: 't5', label: 'Rodaje' },
+    { id: 't6', label: 'Servidumbres' },
+    { id: 't7', label: 'Ayudas visuales' },
+    { id: 't8', label: 'Terminal' },
+    { id: 't9', label: 'Lado tierra' }
   ];
 
   // ==========================================
@@ -74,10 +80,15 @@
 
         ${kpis([
           { lbl: 'Clave de referencia', val: '4E', sub: '60,12 m de envergadura · compatible con LEZG', cls: 'accent' },
-          { lbl: 'Pista necesaria a peso máximo', val: '3.914 m', sub: 'T<sub>ref</sub> = 32 °C · TORA 12R/30L: 3.718 m', cls: 'highlight', glow: true },
+          { lbl: 'Pista necesaria a peso máximo', val: '3.911 m', sub: 'T<sub>ref</sub> = 32 °C · TORA 12R/30L: 3.718 m (−193 m)', cls: 'highlight', glow: true },
           { lbl: 'Peso máximo al despegue (RTOW)', val: '246,8 t', sub: '7,9 t de carga en tierra por la pista 12R/30L' },
           { lbl: 'Ancho en el giro A-1/TA', val: '24,2 m', sub: 'necesarios frente a 22,5 m disponibles' }
         ])}
+
+        <div class="methodology-block lezg-note">
+          <div class="block-header"><span class="block-number">i</span><h3 class="block-title">Dos pistas, dos funciones</h3></div>
+          <p class="block-description">La <strong>12L/30R</strong> (3.032 m, único ILS con CAT II/III por la 30R) es la que se usa para aterrizar y rodar; la <strong>12R/30L</strong> (3.718 m de TORA) es la que se reserva para el despegue pesado del 787-9. Por eso las fases de pistas y de peso al despegue hablan de la 12R/30L, y las de rodaje, plataforma y ayudas visuales, de la 12L/30R.</p>
+        </div>
 
         <div class="methodology-block">
           <div class="block-header"><span class="block-number">B.2</span><h3 class="block-title">Temperatura de referencia</h3></div>
@@ -87,7 +98,7 @@
 
         <div class="methodology-block">
           <div class="block-header"><span class="block-number">B.3–B.4</span><h3 class="block-title">Longitud de pista y penalización de carga</h3></div>
-          <p class="block-description">Con las curvas del ACAP corregidas por altitud y temperatura, el 787-9 a peso máximo necesita <strong>3.914 m</strong> (3.974 m con la temperatura calculada). Ninguna de las dos pistas llega: por la 12R/30L hay que dejar en tierra <strong>7,9–10,4 t</strong>, y por la 12L/30R, de 3.032 m, <strong>19,7–21,5 t</strong>.</p>
+          <p class="block-description">Con las curvas del ACAP corregidas por altitud y temperatura, el 787-9 a peso máximo necesita <strong>3.911 m</strong> (3.971 m con la temperatura calculada). Ninguna de las dos pistas llega: por la 12R/30L hay que dejar en tierra <strong>7,9–10,4 t</strong>, y por la 12L/30R, de 3.032 m, <strong>19,7–21,5 t</strong>.</p>
           ${figura('img/lezg/t3_rtow.jpg', 'Longitud de campo necesaria frente al peso al despegue para tres temperaturas, con los TORA de ambas pistas.')}
         </div>
 
@@ -604,7 +615,618 @@
       : `<p><strong>No penetra.</strong> Queda ${fmt(-dz, 2)} m por debajo de la superficie de ${r.sup.toLowerCase()}.</p>`;
   }
 
+  // ==========================================
+  // Utilidades compartidas por las fases nuevas (resumen, T7, T8, T9)
+  // ==========================================
+  const irAFase = id => {
+    const i = (window.LEZG_FASES || []).findIndex(f => f.id === id);
+    const tabs = document.querySelectorAll('#section-tabs .section-tab');
+    if (i >= 0 && tabs[i]) tabs[i].click();
+  };
+
+  // Tabla con chips que filtran por una clave de cada fila
+  function tablaFiltrable(root, sel, o) {
+    const el = root.querySelector(sel);
+    let f = 'todos';
+    const n = k => (k === 'todos' ? o.rows.length : o.rows.filter(r => r[o.key] === k).length);
+    const pinta = () => {
+      el.innerHTML = `
+        <div class="lezg-sem-summary">${[{ k: 'todos', l: 'Todos' }].concat(o.chips).filter(c => n(c.k)).map(c => `
+          <button class="lezg-sem-chip ${f === c.k ? 'active' : ''}" data-f="${c.k}">${c.dot ? `<span class="lezg-dot lezg-dot-${c.k}"></span>` : ''}${c.l}<span class="lezg-sem-n">${n(c.k)}</span></button>`).join('')}</div>
+        <div class="table-responsive">
+          <table class="compact-table ${o.cls || 'lezg-sem-table'}">
+            <thead><tr>${o.head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+            <tbody>${o.rows.filter(r => f === 'todos' || r[o.key] === f).map(o.row).join('')}</tbody>
+          </table>
+        </div>`;
+    };
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-f]');
+      if (b) { f = b.dataset.f; pinta(); }
+    });
+    pinta();
+  }
+
+  const chipsEstado = lbl => ['verde', 'ambar', 'rojo', 'gris'].map(k => ({ k, l: lbl[k], dot: true }));
+  const filaDictamen = lbl => s => `
+    <tr>
+      <td><span class="lezg-dot lezg-dot-${s.est}" title="${lbl[s.est]}"></span></td>
+      <td><strong>${s.el}</strong></td>
+      <td class="lezg-sem-res lezg-sem-res-${s.est}">${s.res}</td>
+      <td>${s.act}</td>
+    </tr>`;
+
+  function tarjetas(el, items) {
+    el.innerHTML = items.map(k => `
+      <div class="runway-card ${k.glow ? 'highlight-glow' : ''}">
+        <span class="runway-card-lbl">${k.lbl}</span>
+        <span class="runway-card-val ${k.cls || ''}">${k.val}</span>
+        <span class="runway-card-sub">${k.sub}</span>
+      </div>`).join('');
+  }
+
+  // Barra horizontal con marcas de referencia (valores en las unidades de `max`)
+  function barra(lbl, val, max, o = {}) {
+    const pct = v => Math.min(100, (v / max) * 100);
+    return `
+      <div class="lezg-bar-row ${o.activo ? 'active' : ''}">
+        <span class="lezg-bar-lbl">${lbl}</span>
+        <span class="lezg-bar-track">
+          <span class="lezg-bar-fill lezg-bar-${o.est || 'gris'}" style="width:${pct(val)}%"></span>
+          ${(o.marcas || []).map(m => `<span class="lezg-bar-mark" style="left:${pct(m.v)}%" title="${m.t}"><i>${m.t}</i></span>`).join('')}
+        </span>
+        <span class="lezg-bar-val">${o.txt || ''}</span>
+      </div>`;
+  }
+
+  // ==========================================
+  // Resumen del proyecto
+  // ==========================================
+  const FLUJO = [
+    { id: 'demanda', n: '02', t: 'Demanda', est: 'verde', r: '1,05 M de pasajeros en 2050; basta una pista' },
+    { id: 't3', n: '03', t: 'Aeronave', est: 'ambar', r: 'Clave 4E; 7,9–10,4 t se quedan en tierra a peso máximo' },
+    { id: 't4', n: '04', t: 'Pistas', est: 'verde', r: 'Se mantiene la orientación 12/30; faltan 193 m de TORA' },
+    { id: 't5', n: '05', t: 'Rodaje y plataforma', est: 'ambar', r: 'Sin RET para el 787-9; push-back en el puesto PRKG 4' },
+    { id: 't6', n: '06', t: 'Servidumbres', est: 'ambar', r: 'Aproximaciones libres; un edificio de 45,5 m por señalizar' },
+    { id: 't7', n: '07', t: 'Ayudas visuales', est: 'verde', r: 'Conforme en lo verificable; marcas de espera por confirmar' },
+    { id: 't8', n: '08', t: 'Terminal', est: 'ambar', r: 'Suficiente salvo el control de pasaportes: 4 puestos' },
+    { id: 't9', n: '09', t: 'Lado tierra', est: 'ambar', r: 'Holgado; el 787-9 exige SEI de categoría 9' }
+  ];
+
+  const LIMITES_787 = [
+    { id: 't3', t: 'Peso al despegue', v: '7,9–10,4 t', s: 'se quedan en tierra los días de calor, aun usando la 12R/30L' },
+    { id: 't5', t: 'Salida de pista', v: '79 s', s: 'sin RET útil: sale por el extremo, 32 s más que con una RET' },
+    { id: 't5', t: 'Puesto PRKG 4', v: 'Push-back', s: 'el giro autónomo (Ø 102,8 m) invade los puestos vecinos' },
+    { id: 't8', t: 'Control de pasaportes', v: '40,6 min', s: 'espera P95 con 2 cabinas; con 4 baja a 11,7 min' },
+    { id: 't9', t: 'Servicio contra incendios', v: 'Cat. 9', s: 'frente a la 7 actual; 194 s de respuesta en la 12R (límite 180 s)' }
+  ];
+
+  const TIPO_ACT = { operativa: 'Operativa', obra: 'Obra puntual', tramite: 'Trámite o reserva' };
+  const ACTUACIONES = [
+    { t: 'Tablas de peso al despegue según la temperatura y salidas pesadas en horas frescas', f: 't3', tema: 'T3', tipo: 'operativa' },
+    { t: 'Ensanchar A-1 y A-5 a 23 m y el giro A-1/TA', f: 't5', tema: 'T3 · T5', tipo: 'obra' },
+    { t: 'Recrecer 1,05 m el punto bajo de la 12R/30L en la próxima rehabilitación del firme', f: 't4', tema: 'T4', tipo: 'obra' },
+    { t: 'Salir por el extremo (A-1 o A-5) y aceptar unos 79 s de ocupación de pista', f: 't5', tema: 'T5', tipo: 'operativa' },
+    { t: 'Push-back obligatorio en el puesto PRKG 4', f: 't5', tema: 'T5', tipo: 'operativa' },
+    { t: 'Reservar suelo para una RET de clase C a 2.370 m del umbral 30R', f: 't5', tema: 'T5', tipo: 'tramite' },
+    { t: 'Señalizar el edificio de 45,5 m y pedir el estudio aeronáutico a AESA', f: 't6', tema: 'T6', tipo: 'tramite' },
+    { t: 'Reducir las zonas libres de obstáculos a 420 m (12L) y 570 m (12R)', f: 't6', tema: 'T6', tipo: 'tramite' },
+    { t: 'No autorizar más aerogeneradores en los 10 km del VOR/DME', f: 't6', tema: 'T6', tipo: 'tramite' },
+    { t: 'Comprobar en campo las marcas de punto de espera antes del 31-12-2026', f: 't7', tema: 'T7', tipo: 'tramite' },
+    { t: 'Ampliar el control de pasaportes a 4 puestos (cabinas o controles automáticos)', f: 't8', tema: 'T8', tipo: 'obra' },
+    { t: 'No hacer coincidir dos llegadas no Schengen en 30 min; el 787-9, solo', f: 't8', tema: 'T8', tipo: 'operativa' },
+    { t: 'SEI de categoría 9 en las ventanas del 787-9 con convenio con el SEI militar', f: 't9', tema: 'T9', tipo: 'operativa' },
+    { t: 'Estación satélite o vial de emergencia hacia el extremo 12R', f: 't9', tema: 'T9', tipo: 'obra' },
+    { t: 'Toma fija de 400 Hz en el puesto PRKG 4', f: 't9', tema: 'T9', tipo: 'obra' }
+  ];
+
+  function renderResumen(container) {
+    container.innerHTML = `
+      <div class="lezg-phase">
+        ${header('Resumen del proyecto · Aeropuerto de Zaragoza (LEZG)',
+          '¿Puede Zaragoza absorber el 787-9 y la demanda de 2050 sin grandes obras?',
+          '<strong>Sí, con restricciones operativas y actuaciones puntuales.</strong> La demanda no es el problema: la pista, la terminal y el lado tierra tienen reserva. Los límites los pone el propio Boeing 787-9, y cada uno de ellos tiene su solución. Ocho estudios encadenados, de la demanda al lado tierra; pulsa cualquiera para ver el detalle.')}
+
+        ${kpis([
+          { lbl: 'Pasajeros en 2050', val: '1,05 M', sub: 'frente a 707.493 en 2025 · 444 pax/h en la hora punta', cls: 'accent' },
+          { lbl: 'Uso de la pista en la punta', val: '13 %', sub: 'de la capacidad de una pista; basta con la existente' },
+          { lbl: 'Condicionantes del 787-9', val: '5', sub: 'peso, salida de pista, puesto, pasaportes y bomberos', cls: 'highlight', glow: true },
+          { lbl: 'Grandes obras necesarias', val: '0', sub: 'ni ampliar ni reorientar la pista, ni ampliar la terminal', cls: 'accent' }
+        ])}
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">A</span><h3 class="block-title">El recorrido, paso a paso</h3></div>
+          <p class="block-description">Cada tarjeta resume la conclusión de un tema. El punto indica si el aeropuerto cumple tal cual, cumple con una restricción o necesita actuar.</p>
+          <div class="lezg-flow">${FLUJO.map(p => `
+            <button class="lezg-flow-card" data-goto="${p.id}">
+              <span class="lezg-flow-top"><span class="lezg-flow-n">${p.n}</span><span class="lezg-dot lezg-dot-${p.est}"></span></span>
+              <strong>${p.t}</strong>
+              <span>${p.r}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">B</span><h3 class="block-title">Lo que impone el 787-9</h3></div>
+          <p class="block-description">El avión es compatible con la clave 4E del aeropuerto. Lo que cambia con él son cinco condicionantes concretos, repartidos por los distintos temas.</p>
+          <div class="lezg-flow lezg-flow-5">${LIMITES_787.map(l => `
+            <button class="lezg-flow-card" data-goto="${l.id}">
+              <span class="lezg-flow-top"><span class="lezg-flow-n">${l.t}</span></span>
+              <strong class="lezg-flow-val">${l.v}</strong>
+              <span>${l.s}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">C</span><h3 class="block-title">Qué habría que hacer</h3></div>
+          <p class="block-description">Las actuaciones que proponen los estudios, agrupadas por la dificultad de ponerlas en marcha. Casi todas son de gestión: solo una minoría exige obra, y siempre puntual.</p>
+          <div id="res-act"></div>
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">D</span><h3 class="block-title">Método común</h3></div>
+          <p class="block-description">Todos los estudios parten de fuentes oficiales (AIP de ENAIRE, Aena, el manual de planificación de Boeing, NOAA, IGN) y aplican los criterios del Anexo 14 tal como se explican en clase. Cada tema usa una hoja de cálculo reproducible, termina en un dictamen y declara los límites de sus datos. Dos pistas se reparten el trabajo: la 12L/30R (ILS, aterrizaje y rodaje) y la 12R/30L (despegue pesado).</p>
+        </div>
+
+        ${dictamen('<strong>Viable sin grandes obras.</strong> El aeropuerto está sobredimensionado para la demanda de 2050 y admite el 787-9 con tablas de peso, push-back, un cuarto puesto de pasaportes, el servicio contra incendios reforzado y unas pocas actuaciones puntuales de firme y de servidumbres.', 'ok')}
+      </div>`;
+
+    container.querySelector('.lezg-phase').addEventListener('click', e => {
+      const b = e.target.closest('[data-goto]');
+      if (b) irAFase(b.dataset.goto);
+    });
+    tablaFiltrable(container, '#res-act', {
+      rows: ACTUACIONES, key: 'tipo', cls: 'lezg-act-table',
+      chips: Object.keys(TIPO_ACT).map(k => ({ k, l: TIPO_ACT[k] })),
+      head: ['Actuación', 'Tema', 'Tipo'],
+      row: a => `
+        <tr>
+          <td>${a.t}</td>
+          <td><button class="lezg-link-tema" data-goto="${a.f}">${a.tema}</button></td>
+          <td><span class="lezg-tipo lezg-tipo-${a.tipo}">${TIPO_ACT[a.tipo]}</span></td>
+        </tr>`
+    });
+  }
+
+  // ==========================================
+  // Fase 6 · Tema 7: ayudas visuales
+  // ==========================================
+  const LBL_T7 = { verde: 'Cumple', ambar: 'A confirmar', rojo: 'No cumple', gris: 'No verificable' };
+  const SEMAFORO_T7 = [
+    { el: 'Fajas de umbral', est: 'verde', res: 'Cumple', act: '12 fajas en las dos cabeceras, como exige una pista de 45 m' },
+    { el: 'Eje de pista', est: 'verde', res: 'Cumple', act: 'Trazo de 30,0 m y hueco de 20,1 m' },
+    { el: 'Fajas laterales', est: 'verde', res: 'Cumple', act: 'Continuas, de unos 1,0 m de anchura' },
+    { el: 'Prolongación del eje de A-1', est: 'verde', res: 'Cumple', act: 'Entre 58 y 63 m, a unos 0,9 m del eje, frente a los 60 m exigidos' },
+    { el: 'Umbral desplazado', est: 'verde', res: 'No existe', act: 'No hace falta; coherente con el estudio de servidumbres' },
+    { el: 'Marca de verificación del VOR', est: 'verde', res: 'Coherente', act: 'El AIP declara «VOR: No» y no se ve ninguna' },
+    { el: 'Pares de la zona de contacto', est: 'ambar', res: 'Coincide con la figura', act: '5 pares en las posiciones de la figura de clase; falta el de 450 m, a confirmar' },
+    { el: 'Punto de visada', est: 'ambar', res: 'Desviación a explicar', act: '389,6 m (30R) y 490,1 m (12L) frente a 400 m; quizá coordinado con el PAPI' },
+    { el: 'Marca de punto de espera', est: 'ambar', res: 'Válida hasta el 31-12-2026', act: 'Marca de 1,2–1,3 m a unos 120 m: posible variante A1/B1, comprobar en campo' },
+    { el: 'Anchura del eje (CAT II/III)', est: 'gris', res: 'No concluyente', act: 'Unos 0,9 m con ±0,25 m de incertidumbre en la ortofoto' },
+    { el: 'Señal designadora', est: 'gris', res: 'Tamaño no verificable', act: '«30R» y «12L» con caracteres de 15,2 m; el tema no da la altura' },
+    { el: 'Líneas rojas de plataforma', est: 'gris', res: 'No se distinguen', act: 'La ortofoto no permite auditarlas; pedir fotografías' }
+  ];
+  // Marcado de la zona de aterrizaje (distancias desde el umbral del AIP, m)
+  const ZONA_T7 = {
+    '30R': { visada: 389.6, papi: 383.5 },
+    '12L': { visada: 490.1, papi: 504.3 }
+  };
+  const PARES_T7 = [[150, 3], [300, 3], [450, 0], [600, 2], [750, 1], [900, 1]];
+  let zonaT7 = '30R';
+
+  function renderT7(container) {
+    container.innerHTML = `
+      <div class="lezg-phase">
+        ${header('Fase 6 · Tema 7 · Ayudas visuales',
+          'Auditoría del marcado de la pista 12L/30R',
+          'Se audita sobre ortofoto de 0,34 m por píxel el marcado de la pista civil, la del ILS, frente a los criterios del tema y al AIP: umbral, eje, zona de contacto, punto de visada y puntos de espera. Lo que la imagen no permite medir se declara como no verificable en lugar de darlo por bueno.')}
+
+        ${kpis([
+          { lbl: 'Fajas de umbral', val: '12', sub: 'en las dos cabeceras · es lo que exige una pista de 45 m', cls: 'accent' },
+          { lbl: 'Punto de visada', val: '390 · 490 m', sub: 'en 30R y 12L frente a 400 m de la tabla', cls: 'highlight', glow: true },
+          { lbl: 'Puntos de espera', val: '119,8 m', sub: 'al eje de pista; el estudio de rodaje midió 121 m' },
+          { lbl: 'Cartas con GNSS', val: '0 de 15', sub: 'todas las aproximaciones publicadas son convencionales' }
+        ])}
+
+        <div class="methodology-block lezg-calc" id="lezg-calc-t7">
+          <div class="block-header"><span class="block-number">A</span><h3 class="block-title">Zona de aterrizaje: lo previsto frente a lo medido</h3></div>
+          <p class="block-description">Para una pista de más de 2.400 m la tabla coloca el inicio del punto de visada a <strong>400 m</strong> del umbral y seis pares de zona de contacto cada 150 m. Elige la cabecera y compara con lo que muestra la ortofoto.</p>
+          <div class="lezg-calc-presets">
+            <button class="toggle-btn active" data-z="30R">Cabecera 30R</button>
+            <button class="toggle-btn" data-z="12L">Cabecera 12L</button>
+          </div>
+          <div class="lezg-zona-svg" id="t7-svg"></div>
+          <div class="lezg-kpi-grid" id="t7-res"></div>
+          <div class="runway-conclusion-box" id="t7-concl"></div>
+        </div>
+
+        <div class="lezg-figure-grid">
+          <div class="methodology-block">
+            <div class="block-header"><span class="block-number">B</span><h3 class="block-title">Umbral y eje</h3></div>
+            <p class="block-description">Las dos cabeceras tienen <strong>12 fajas</strong> y un eje de <strong>30 m de trazo y 20 m de hueco</strong>, medidos con perfiles de intensidad sobre la imagen rectificada.</p>
+            ${figura('img/lezg/t7_umbral.jpg', 'Umbrales de la 30R y la 12L sobre la ortofoto rectificada, con la escala en metros desde el umbral.')}
+          </div>
+          <div class="methodology-block">
+            <div class="block-header"><span class="block-number">C</span><h3 class="block-title">Punto de espera</h3></div>
+            <p class="block-description">La marca queda a <strong>119,8 m</strong> del eje y mide 1,2–1,3 m de grosor, posible variante A1/B1 que solo es válida hasta el 31 de diciembre de 2026.</p>
+            ${figura('img/lezg/t7_espera.jpg', 'Marca de punto de espera de la salida A-1 a unos 120 m del eje de pista, con el punto de espera de la calle.')}
+          </div>
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">D</span><h3 class="block-title">Dictamen por elemento</h3></div>
+          <p class="block-description">Doce comprobaciones. Filtra por resultado para ver qué cumple, qué hay que confirmar y qué la ortofoto no permite verificar.</p>
+          <div id="t7-sem"></div>
+        </div>
+
+        ${dictamen('<strong>Conforme en lo verificable.</strong> No falta ninguna ayuda obligatoria en la pista. Antes del 31 de diciembre de 2026 conviene comprobar en campo las marcas de espera, pedir a Aena el criterio del punto de visada y obtener fotografías de los letreros y de las líneas de plataforma.', 'ok')}
+      </div>`;
+
+    container.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => {
+      zonaT7 = b.dataset.z;
+      container.querySelectorAll('[data-z]').forEach(x => x.classList.toggle('active', x === b));
+      pintaZonaT7(container);
+    }));
+    pintaZonaT7(container);
+    tablaFiltrable(container, '#t7-sem', {
+      rows: SEMAFORO_T7, key: 'est', chips: chipsEstado(LBL_T7),
+      head: ['', 'Elemento', 'Resolución', 'Detalle'], row: filaDictamen(LBL_T7)
+    });
+  }
+
+  function pintaZonaT7(root) {
+    const z = ZONA_T7[zonaT7];
+    const X0 = 40, K = 680 / 950, x = m => X0 + m * K;
+    const esp = '30R' === zonaT7 ? 'desviación probable, a confirmar' : 'desviación clara';
+    const pares = PARES_T7.map(([m, n]) => {
+      const falta = n === 0;
+      return `<rect class="svg-pair ${falta ? 'missing' : ''}" x="${x(m)}" y="84" width="${22.7 * K}" height="46" rx="1" />` +
+        `<text class="svg-seg-lbl" x="${x(m) + 11.35 * K}" y="76">${falta ? '—' : n}</text>`;
+    }).join('');
+    const ticks = [0, 200, 400, 600, 800].map(m =>
+      `<text class="svg-thr" x="${x(m)}" y="162">${m} m</text>`).join('');
+    root.querySelector('#t7-svg').innerHTML = `
+      <svg viewBox="0 0 760 215" role="img" aria-label="Marcado de la zona de aterrizaje de la cabecera ${zonaT7}">
+        <rect class="svg-runway" x="${X0}" y="70" width="690" height="74" />
+        ${pares}
+        <rect class="svg-aim" x="${x(z.visada)}" y="78" width="${45 * K}" height="58" />
+        <line class="svg-ref-line" x1="${x(400)}" x2="${x(400)}" y1="44" y2="150" />
+        <line class="svg-papi-line" x1="${x(z.papi)}" x2="${x(z.papi)}" y1="64" y2="150" />
+        <text class="svg-mark-lbl svg-ref-lbl" x="${x(400)}" y="38">previsto: 400 m</text>
+        ${ticks}
+        <text class="svg-mark-lbl svg-aim-lbl" x="${x(z.visada) + 22 * K}" y="184">visada medida: ${fmt(z.visada, 1)} m</text>
+        <text class="svg-mark-lbl svg-papi-lbl" x="${x(z.papi)}" y="204">origen del PAPI: ${fmt(z.papi, 1)} m</text>
+      </svg>`;
+    const dev = z.visada - 400;
+    tarjetas(root.querySelector('#t7-res'), [
+      { lbl: 'Inicio del punto de visada', val: fmt(z.visada, 1) + ' m', sub: 'medido sobre la ortofoto', cls: 'accent' },
+      { lbl: 'Desviación respecto a 400 m', val: (dev > 0 ? '+' : '−') + fmt(Math.abs(dev), 1) + ' m', sub: esp, cls: 'highlight', glow: Math.abs(dev) > 50 },
+      { lbl: 'Distancia al origen del PAPI', val: fmt(Math.abs(z.visada - z.papi), 1) + ' m', sub: 'aproximado con los datos del AIP' },
+      { lbl: 'Par de zona de contacto a 450 m', val: 'No pintado', sub: 'cae a menos de 50 m de la visada' }
+    ]);
+    root.querySelector('#t7-concl').innerHTML = zonaT7 === '12L'
+      ? '<p><strong>Desviación clara.</strong> La visada empieza a 490 m: queda a 14 m del origen de la senda del PAPI y a 90 m de los 400 m de la tabla. Es coherente con una coordinación con el PAPI, pero es hipótesis propia que debe confirmar Aena.</p>'
+      : '<p><strong>Desviación probable de unos 10 m.</strong> La visada está a 6 m del origen del PAPI y a 10 m de los 400 m: la comparación no es concluyente con la precisión de la imagen, de ±0,4 m entre señales y ±8,5 m en posición absoluta.</p>';
+  }
+
+  // ==========================================
+  // Fase 7 · Tema 8: edificio terminal
+  // ==========================================
+  const LBL_T8 = { verde: 'Con reserva', ambar: 'Ajustado', rojo: 'Déficit', gris: 'No verificable' };
+  const SEMAFORO_T8 = [
+    { el: 'Control de pasaportes', est: 'rojo', res: 'Déficit', act: 'Espera P95 de 20,8 min (B737) y 40,6 min (B787-9) con 2 cabinas. Ampliar a 4 puestos con controles automáticos' },
+    { el: 'Carruseles de equipaje', est: 'gris', res: 'Número suficiente', act: '2 necesarios de 3; el frente útil (92 m, y 141 m para el 787-9) no está publicado' },
+    { el: 'Salas de embarque y de recogida', est: 'gris', res: 'No verificables', act: 'Necesidad de 411 + 316 m² y 463 m²; Aena no publica las superficies' },
+    { el: 'Filtro de seguridad', est: 'verde', res: 'Reserva de 2 líneas', act: 'Se agota solo en el escenario de estrés con 120 pax/h; abrir 2 de 4 líneas en la punta' },
+    { el: 'Facturación, puertas y puestos', est: 'verde', res: 'Reserva amplia', act: '4 mostradores necesarios de 15; reasignar el espacio sobrante y abrir solo los precisos' }
+  ];
+  const ESC_T8 = [
+    { k: 'pes', lbl: 'Pesimista', php: 389, mos: 4, l180: 2, l120: 2 },
+    { k: 'base', lbl: 'Base', php: 444, mos: 4, l180: 2, l120: 3, def: true },
+    { k: 'opt', lbl: 'Optimista corregido', php: 533, mos: 5, l180: 2, l120: 3 },
+    { k: 'est', lbl: 'Estrés', php: 671, mos: 6, l180: 3, l120: 4 }
+  ];
+  const CAP_T8 = { fact: 1797, seg180: 1222, seg120: 815, puertas: 2454, carr: 1970 };
+  const PASAP = {
+    b737: { nombre: 'B737-800', sub: '161 pasajeros no Schengen', casos: {
+      2: { m: 10.8, p: 20.8, c: 94, n: 'Subóptimo', est: 'ambar' },
+      3: { m: 4.3, p: 8.6, c: 60, n: 'Óptimo', est: 'verde' } } },
+    b787: { nombre: 'B787-9', sub: '290 plazas, no Schengen', casos: {
+      2: { m: 21.5, p: 40.6, c: 180, n: 'Infradimensionado', est: 'rojo' },
+      3: { m: 11.3, p: 21.1, c: 143, n: 'Subóptimo', est: 'ambar' },
+      4: { m: 6.2, p: 11.7, c: 106, n: 'Óptimo', est: 'verde' } } }
+  };
+  let t8 = { esc: 'base', seg: 180, avi: 'b787', cab: 2 };
+
+  function renderT8(container) {
+    container.innerHTML = `
+      <div class="lezg-phase">
+        ${header('Fase 7 · Tema 8 · Edificio terminal',
+          'Dimensionamiento y diagnóstico de la terminal',
+          'Con la demanda del tema 2 (444 pasajeros en la hora punta, 222 en cada sentido) se calculan los recursos necesarios en cada eslabón del proceso (facturación, seguridad, pasaportes, salas, carruseles) y se comprueban las esperas con tres herramientas: la fórmula de Erlang, una tabla temporal y una simulación de Monte Carlo. Después se compara con lo que hay.')}
+
+        ${kpis([
+          { lbl: 'Capacidad actual de la terminal', val: '1.220 pax/h', sub: 'limitada por seguridad · 2,8 veces la hora punta de 2050', cls: 'accent' },
+          { lbl: 'Mostradores de facturación', val: '4 de 15', sub: 'necesarios frente a existentes' },
+          { lbl: 'Espera P95 en pasaportes', val: '40,6 min', sub: 'con 2 cabinas y un 787-9 · objetivo 15 min', cls: 'highlight', glow: true },
+          { lbl: 'Puestos de pasaportes propuestos', val: '4', sub: 'la espera baja a 11,7 min', cls: 'accent' }
+        ])}
+
+        <div class="methodology-block lezg-calc" id="lezg-calc-t8a">
+          <div class="block-header"><span class="block-number">A</span><h3 class="block-title">¿Aguanta el edificio la demanda de 2050?</h3></div>
+          <p class="block-description">La capacidad de cada subsistema se expresa en pasajeros en hora punta equivalentes y se compara con la demanda del escenario elegido. Cambia también el rendimiento de las líneas de seguridad, que es el parámetro más incierto.</p>
+          <div class="lezg-calc-controls lezg-calc-controls-2">
+            <div class="lezg-slider"><span>Escenario de demanda 2050</span>
+              <div class="button-toggle-group">${ESC_T8.map(e => `<button class="toggle-btn ${e.def ? 'active' : ''}" data-esc="${e.k}">${e.lbl}</button>`).join('')}</div></div>
+            <div class="lezg-slider"><span>Rendimiento de una línea de seguridad</span>
+              <div class="button-toggle-group">
+                <button class="toggle-btn active" data-seg="180">180 pax/h</button>
+                <button class="toggle-btn" data-seg="120">120 pax/h</button>
+              </div></div>
+          </div>
+          <div class="lezg-kpi-grid" id="t8a-res"></div>
+          <div class="lezg-bars" id="t8a-bars"></div>
+          <div class="runway-conclusion-box" id="t8a-concl"></div>
+        </div>
+
+        <div class="methodology-block lezg-calc" id="lezg-calc-t8b">
+          <div class="block-header"><span class="block-number">B</span><h3 class="block-title">El cuello de botella: el control de pasaportes</h3></div>
+          <p class="block-description">Simulación de Monte Carlo (3.000 réplicas) de la llegada de un vuelo no Schengen, con un servicio de 30 s por pasajero. Elige el avión y el número de cabinas: el objetivo es que el 95 % de los pasajeros espere menos de <strong>15 min</strong>. Hoy hay 2 cabinas.</p>
+          <div class="lezg-calc-controls lezg-calc-controls-2">
+            <div class="lezg-slider"><span>Avión</span>
+              <div class="button-toggle-group">
+                <button class="toggle-btn" data-avi="b737">B737-800</button>
+                <button class="toggle-btn active" data-avi="b787">B787-9</button>
+              </div></div>
+            <div class="lezg-slider"><span>Cabinas de pasaportes</span>
+              <div class="button-toggle-group" id="t8b-cab"></div></div>
+          </div>
+          <div class="lezg-kpi-grid" id="t8b-res"></div>
+          <div class="lezg-bars" id="t8b-bars"></div>
+          <div class="runway-conclusion-box" id="t8b-concl"></div>
+        </div>
+
+        <div class="lezg-figure-grid">
+          <div class="methodology-block">
+            <div class="block-header"><span class="block-number">C</span><h3 class="block-title">La cola, minuto a minuto</h3></div>
+            <p class="block-description">Llegadas al filtro de seguridad frente a la capacidad de 2 y 4 líneas, y cola pendiente en pasaportes tras un vuelo no Schengen.</p>
+            ${figura('img/lezg/t8_esperas.jpg', 'Comprobación temporal por intervalos de 10 min: (a) seguridad, (b) cola en pasaportes con 2 y 3 cabinas.')}
+          </div>
+          <div class="methodology-block">
+            <div class="block-header"><span class="block-number">D</span><h3 class="block-title">Esquema funcional</h3></div>
+            <p class="block-description">Cada flujo con sus recursos: salidas, llegadas y los controles Schengen y no Schengen que comparten el edificio de 2008.</p>
+            ${figura('img/lezg/t8_esquema.jpg', 'Esquema funcional de la terminal con los flujos de salida y de llegada y los recursos de cada eslabón.')}
+          </div>
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">E</span><h3 class="block-title">Prioridades de actuación</h3></div>
+          <div id="t8-sem"></div>
+        </div>
+
+        ${dictamen('<strong>Suficiente en 2050, salvo el control de pasaportes.</strong> No hay que ampliar el edificio: basta ampliar pasaportes a 4 puestos por fases en el espacio ya ganado en la reforma de 2026, separar las llegadas no Schengen y abrir solo los recursos necesarios en cada franja. Conviene reservar suelo para una ampliación modular.', 'ok')}
+      </div>`;
+
+    const act = (sel, attr, val) => container.querySelectorAll(sel).forEach(b => b.classList.toggle('active', b.dataset[attr] === String(val)));
+    container.querySelectorAll('[data-esc]').forEach(b => b.addEventListener('click', () => { t8.esc = b.dataset.esc; act('[data-esc]', 'esc', t8.esc); pintaT8a(container); }));
+    container.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => { t8.seg = +b.dataset.seg; act('[data-seg]', 'seg', t8.seg); pintaT8a(container); }));
+    container.querySelectorAll('[data-avi]').forEach(b => b.addEventListener('click', () => {
+      t8.avi = b.dataset.avi;
+      if (!PASAP[t8.avi].casos[t8.cab]) t8.cab = 3;
+      act('[data-avi]', 'avi', t8.avi); pintaT8b(container);
+    }));
+    container.querySelector('#t8b-cab').addEventListener('click', e => {
+      const b = e.target.closest('[data-cab]');
+      if (b) { t8.cab = +b.dataset.cab; pintaT8b(container); }
+    });
+    pintaT8a(container);
+    pintaT8b(container);
+    tablaFiltrable(container, '#t8-sem', {
+      rows: SEMAFORO_T8, key: 'est', chips: chipsEstado(LBL_T8),
+      head: ['', 'Subsistema', 'Situación', 'Actuación'], row: filaDictamen(LBL_T8)
+    });
+  }
+
+  function pintaT8a(root) {
+    const e = ESC_T8.find(x => x.k === t8.esc);
+    const lin = t8.seg === 180 ? e.l180 : e.l120;
+    const capSeg = t8.seg === 180 ? CAP_T8.seg180 : CAP_T8.seg120;
+    const filas = [
+      { l: 'Facturación · 15 mostradores', v: CAP_T8.fact },
+      { l: 'Seguridad · 4 líneas', v: capSeg },
+      { l: 'Puertas · 6 puertas', v: CAP_T8.puertas },
+      { l: 'Carruseles · 3', v: CAP_T8.carr }
+    ];
+    const min = Math.min(...filas.map(f => f.v));
+    tarjetas(root.querySelector('#t8a-res'), [
+      { lbl: 'Hora punta de 2050', val: fmt(e.php) + ' pax/h', sub: 'escenario ' + e.lbl.toLowerCase(), cls: 'accent' },
+      { lbl: 'Mostradores necesarios', val: e.mos + ' de 15', sub: 'con un 40 % de pasajeros en mostrador' },
+      { lbl: 'Líneas de seguridad necesarias', val: lin + ' de 4', sub: 'a ' + t8.seg + ' pax/h por línea', cls: lin >= 4 ? 'highlight' : '', glow: lin >= 4 },
+      { lbl: 'Margen del eslabón más débil', val: fmt(min / e.php, 1) + ' ×', sub: 'capacidad dividida por la demanda', cls: 'highlight' }
+    ]);
+    const max = 2600;
+    root.querySelector('#t8a-bars').innerHTML = filas.map(f => barra(f.l, f.v, max, {
+      est: f.v === min ? 'ambar' : 'gris',
+      txt: fmt(f.v) + ' pax/h',
+      marcas: [{ v: e.php, t: 'Demanda ' + fmt(e.php) }]
+    })).join('') + '<p class="lezg-bars-leg"><span class="lezg-bars-leg-mark"></span> demanda del escenario · el naranja marca el cuello de botella</p>';
+    root.querySelector('#t8a-concl').innerHTML = min > e.php
+      ? `<p><strong>El edificio tiene reserva en todos los eslabones medidos.</strong> El filtro de seguridad es el más justo, con ${fmt(min / e.php, 1)} veces la demanda. Esta comprobación no incluye el control de pasaportes, que depende del tamaño de cada vuelo y no de la hora punta.</p>`
+      : '<p><strong>Algún eslabón queda por debajo de la demanda.</strong></p>';
+  }
+
+  function pintaT8b(root) {
+    const a = PASAP[t8.avi], c = a.casos[t8.cab];
+    root.querySelector('#t8b-cab').innerHTML = Object.keys(a.casos).map(k => `<button class="toggle-btn ${+k === t8.cab ? 'active' : ''}" data-cab="${k}">${k} cabinas</button>`).join('');
+    tarjetas(root.querySelector('#t8b-res'), [
+      { lbl: 'Espera media', val: fmt(c.m, 1) + ' min', sub: a.nombre + ' · ' + a.sub },
+      { lbl: 'Espera del percentil 95', val: fmt(c.p, 1) + ' min', sub: 'objetivo: 15 min como máximo', cls: c.est === 'verde' ? 'accent' : 'highlight', glow: c.est === 'rojo' },
+      { lbl: 'Cola máxima (P95)', val: fmt(c.c) + ' pax', sub: 'dimensiona el área de espera' },
+      { lbl: 'Nivel de servicio', val: c.n, sub: t8.cab === 2 ? 'es la dotación actual' : 'propuesta' }
+    ]);
+    root.querySelector('#t8b-bars').innerHTML = Object.keys(a.casos).map(k => {
+      const x = a.casos[k];
+      return barra(k + ' cabinas', x.p, 45, { est: x.est, activo: +k === t8.cab, txt: fmt(x.p, 1) + ' min', marcas: [{ v: 15, t: 'Objetivo 15 min' }] });
+    }).join('') + '<p class="lezg-bars-leg"><span class="lezg-bars-leg-mark"></span> objetivo de 15 min · espera del percentil 95</p>';
+    const ok = c.est === 'verde';
+    root.querySelector('#t8b-concl').innerHTML = ok
+      ? `<p><strong>Cumple el objetivo.</strong> Con ${t8.cab} cabinas el 95 % de los pasajeros del ${a.nombre} espera menos de ${fmt(c.p, 1)} min.</p>`
+      : `<p><strong>No cumple el objetivo de 15 min.</strong> Con ${t8.cab} cabinas el percentil 95 llega a ${fmt(c.p, 1)} min; hacen falta ${t8.avi === 'b787' ? 4 : 3} puestos.</p>`;
+  }
+
+  // ==========================================
+  // Fase 8 · Tema 9: lado tierra e instalaciones
+  // ==========================================
+  const LBL_T9 = { verde: 'Suficiente', ambar: 'Con restricción', rojo: 'Insuficiente', gris: 'Incertidumbre alta' };
+  const SEMAFORO_T9 = [
+    { el: 'Viales y glorieta de acceso', est: 'verde', res: 'Holgados', act: 'Relación volumen/capacidad de 0,13 (0,17 en la glorieta)' },
+    { el: 'Autobús urbano (línea 505)', est: 'verde', res: 'Suficiente', act: 'Cubre la demanda sin necesidad de servicio las 24 h' },
+    { el: 'Aparcamiento P1', est: 'verde', res: 'Con reserva', act: '817 plazas frente a 502 necesarias; en el escenario de estrés quedan 56' },
+    { el: 'Combustible', est: 'verde', res: 'Suficiente', act: 'Depósito de Exolum de 1.200 m³; una cisterna basta, tres en la hora del 787-9' },
+    { el: 'Servicio de extinción de incendios (SEI)', est: 'rojo', res: 'Categoría insuficiente', act: 'El 787-9 exige la 9 y el servicio civil es de 7 (8/9 a demanda); 194 s al umbral 12R' },
+    { el: 'Energía en plataforma', est: 'ambar', res: 'Con restricción', act: '2 GPU, 4 con el 787-9; 400 Hz fijo en PRKG 4' },
+    { el: 'Pasajeros de movilidad reducida', est: 'gris', res: 'No verificable', act: '6,7 PMR por hora; 2 ambulifts, uno de fuselaje ancho. Faltan datos públicos' },
+    { el: 'Terminal de carga', est: 'gris', res: 'Incertidumbre alta', act: '182.886 t en 2025: 7.357 m² totales necesarios frente a ≥ 10.000 m²' }
+  ];
+  const PARQUES_T9 = [
+    { u: '30R', civil: 876, mil: 4150 },
+    { u: '12L', civil: 2214, mil: 1836 },
+    { u: '30L', civil: 2588, mil: 1206 },
+    { u: '12R', civil: 5941, mil: 2810 }
+  ];
+  const SEI_T9 = { LIM: 180, OBJ: 120, K: 1.15 };
+  const PARKING_T9 = [
+    { k: 'pes', lbl: 'Pesimista', n: 440 },
+    { k: 'base', lbl: 'Base', n: 502, def: true },
+    { k: 'opt', lbl: 'Optimista corregido', n: 604 },
+    { k: 'est', lbl: 'Estrés', n: 761 }
+  ];
+  let t9 = { v: 60, park: 'base' };
+
+  function renderT9(container) {
+    container.innerHTML = `
+      <div class="lezg-phase">
+        ${header('Fase 8 · Tema 9 · Lado tierra e instalaciones',
+          'Accesos, aparcamiento y servicios del aeropuerto',
+          'Se dimensionan los servicios que rodean a la terminal y a la plataforma: viales de acceso, transporte público, aparcamiento, movilidad reducida, carga, energía en plataforma, combustible y servicio de extinción de incendios (SEI). El 787-9 solo cambia la categoría del SEI y la energía en su puesto; todo lo demás tiene reserva.')}
+
+        ${kpis([
+          { lbl: 'Viales: volumen / capacidad', val: '0,13', sub: 'en la glorieta de acceso, 0,17', cls: 'accent' },
+          { lbl: 'Reserva del aparcamiento P1', val: '+315', sub: '817 plazas frente a 502 necesarias' },
+          { lbl: 'Categoría SEI del 787-9', val: 'Cat. 9', sub: 'el servicio civil es de categoría 7 (8/9 a demanda)', cls: 'highlight' },
+          { lbl: 'Respuesta al umbral 12R', val: '194 s', sub: 'frente a 180 s de límite y 120 s de objetivo', cls: 'accent', glow: true }
+        ])}
+
+        <div class="methodology-block lezg-calc" id="lezg-calc-t9a">
+          <div class="block-header"><span class="block-number">A</span><h3 class="block-title">¿Llegan a tiempo los bomberos a cada cabecera?</h3></div>
+          <p class="block-description">El tiempo de respuesta es el recorrido desde el parque de bomberos hasta cada umbral (distancia en línea recta × 1,15) a la velocidad elegida. Hay dos parques: el civil, junto a la plataforma, y el militar, al sur. El límite es de <strong>180 s</strong> y el objetivo, de <strong>120 s</strong>.</p>
+          <div class="lezg-calc-controls lezg-calc-controls-2">
+            <label class="lezg-slider">
+              <span>Velocidad del vehículo <strong id="t9-v-lbl"></strong></span>
+              <input type="range" class="custom-range" id="t9-v" min="40" max="100" step="5" value="60" />
+            </label>
+            <div class="lezg-slider"><span>Atajos</span>
+              <div class="button-toggle-group">
+                <button class="toggle-btn active" data-v="60">60 km/h · cálculo</button>
+                <button class="toggle-btn" data-v="80">80 km/h · vial de emergencia</button>
+              </div></div>
+          </div>
+          <div class="lezg-bars" id="t9a-bars"></div>
+          <div class="runway-conclusion-box" id="t9a-concl"></div>
+          ${figura('img/lezg/t9_sei.jpg', 'Parques de bomberos civil y militar con la distancia en línea recta al umbral más cercano de cada uno (círculos de 2.000 m), sobre la carta del AIP.')}
+          <div class="table-responsive">
+            <table class="compact-table">
+              <thead><tr><th>Dotación mínima</th><th>Categoría 7 (actual)</th><th>Categoría 9 (787-9)</th></tr></thead>
+              <tbody>
+                <tr><td>Agua</td><td>12.100 L</td><td>24.300 L</td></tr>
+                <tr><td>Caudal de espuma</td><td>5.300 L/min</td><td>9.000 L/min</td></tr>
+                <tr><td>Agente complementario (polvo)</td><td>225 kg</td><td>450 kg</td></tr>
+                <tr><td>Vehículos</td><td>2</td><td>3</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="methodology-block lezg-calc" id="lezg-calc-t9b">
+          <div class="block-header"><span class="block-number">B</span><h3 class="block-title">Aparcamiento: necesidad frente a oferta</h3></div>
+          <p class="block-description">Plazas necesarias en 2050 (en el caso base, 65 de corta estancia y 437 de larga) frente a las <strong>817</strong> del aparcamiento P1.</p>
+          <div class="lezg-calc-presets">${PARKING_T9.map(p => `<button class="toggle-btn ${p.def ? 'active' : ''}" data-park="${p.k}">${p.lbl}</button>`).join('')}</div>
+          <div class="lezg-bars" id="t9b-bars"></div>
+          <div class="runway-conclusion-box" id="t9b-concl"></div>
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">C</span><h3 class="block-title">Accesos y conflictos</h3></div>
+          <p class="block-description">Los flujos de pasajeros, vehículos, mercancías y emergencias del lado tierra y sus puntos de conflicto.</p>
+          ${figura('img/lezg/t9_accesos.jpg', 'Esquema de accesos y flujos del lado tierra con los puntos de conflicto señalados.')}
+        </div>
+
+        <div class="methodology-block">
+          <div class="block-header"><span class="block-number">D</span><h3 class="block-title">Dictamen por servicio</h3></div>
+          <div id="t9-sem"></div>
+        </div>
+
+        ${dictamen('<strong>Lado tierra holgado; el límite es el SEI.</strong> Las prioridades son el servicio contra incendios de categoría 9 en las ventanas del 787-9 mediante convenio con el SEI militar, una estación satélite o un vial de emergencia hacia el extremo 12R, y una toma fija de 400 Hz en PRKG 4. Movilidad reducida, carga y energía quedan con incertidumbre alta por falta de datos públicos.', 'ok')}
+      </div>`;
+
+    const v = container.querySelector('#t9-v');
+    const btns = container.querySelectorAll('[data-v]');
+    v.addEventListener('input', () => {
+      t9.v = +v.value;
+      btns.forEach(b => b.classList.toggle('active', +b.dataset.v === t9.v));
+      pintaT9a(container);
+    });
+    btns.forEach(b => b.addEventListener('click', () => {
+      t9.v = +b.dataset.v; v.value = t9.v;
+      btns.forEach(x => x.classList.toggle('active', x === b));
+      pintaT9a(container);
+    }));
+    container.querySelectorAll('[data-park]').forEach(b => b.addEventListener('click', () => {
+      t9.park = b.dataset.park;
+      container.querySelectorAll('[data-park]').forEach(x => x.classList.toggle('active', x === b));
+      pintaT9b(container);
+    }));
+    pintaT9a(container);
+    pintaT9b(container);
+    tablaFiltrable(container, '#t9-sem', {
+      rows: SEMAFORO_T9, key: 'est', chips: chipsEstado(LBL_T9),
+      head: ['', 'Servicio', 'Resolución', 'Detalle'], row: filaDictamen(LBL_T9)
+    });
+  }
+
+  function pintaT9a(root) {
+    root.querySelector('#t9-v-lbl').textContent = t9.v + ' km/h';
+    const t = d => (d * SEI_T9.K) / (t9.v / 3.6);
+    const filas = PARQUES_T9.map(p => {
+      const tc = t(p.civil), tm = t(p.mil);
+      const mejor = Math.min(tc, tm);
+      return { u: p.u, tc, tm, mejor, park: tc <= tm ? 'civil' : 'militar' };
+    });
+    const estado = s => (s > SEI_T9.LIM ? 'rojo' : s > SEI_T9.OBJ ? 'ambar' : 'verde');
+    root.querySelector('#t9a-bars').innerHTML = filas.map(f => barra('Umbral ' + f.u, f.mejor, 320, {
+      est: estado(f.mejor),
+      txt: fmt(f.mejor) + ' s · SEI ' + f.park,
+      marcas: [{ v: SEI_T9.OBJ, t: 'Objetivo 120 s' }, { v: SEI_T9.LIM, t: 'Límite 180 s' }]
+    })).join('') + '<p class="lezg-bars-leg"><span class="lezg-bars-leg-mark"></span> objetivo de 120 s y límite de 180 s · se toma el parque más rápido en cada cabecera</p>';
+    const fuera = filas.filter(f => f.mejor > SEI_T9.LIM);
+    const lento = filas.reduce((a, b) => (b.mejor > a.mejor ? b : a));
+    root.querySelector('#t9a-concl').innerHTML = fuera.length
+      ? `<p><strong>${fuera.map(f => f.u).join(' y ')} supera${fuera.length > 1 ? 'n' : ''} el límite de 180 s.</strong> El umbral más desfavorable es el ${lento.u}, con ${fmt(lento.mejor)} s desde el parque ${lento.park}. Por eso se propone una estación satélite o un vial de emergencia hacia ese extremo.</p>`
+      : `<p><strong>Todas las cabeceras quedan dentro del límite de 180 s</strong> a ${t9.v} km/h; la más lenta es la ${lento.u}, con ${fmt(lento.mejor)} s${lento.mejor > SEI_T9.OBJ ? ', aún por encima del objetivo de 120 s' : ''}.</p>`;
+  }
+
+  function pintaT9b(root) {
+    const OFERTA = 817;
+    const p = PARKING_T9.find(x => x.k === t9.park);
+    const reserva = OFERTA - p.n;
+    root.querySelector('#t9b-bars').innerHTML =
+      barra('Plazas necesarias', p.n, 900, { est: 'ambar', txt: fmt(p.n) + ' plazas' }) +
+      barra('Plazas del P1', OFERTA, 900, { est: 'gris', txt: fmt(OFERTA) + ' plazas' });
+    root.querySelector('#t9b-concl').innerHTML = `<p><strong>Quedan ${fmt(reserva)} plazas libres</strong> en el escenario ${p.lbl.toLowerCase()}${reserva < 100 ? ': la reserva casi se agota y convendría vigilar la ocupación' : ''}. El aparcamiento no necesita ampliarse.</p>`;
+  }
+
   window.renderLezgFase = function (id, container) {
-    ({ t3: renderT3, t4: renderT4, t5: renderT5, t6: renderT6 }[id] || renderT6)(container);
+    ({ resumen: renderResumen, t3: renderT3, t4: renderT4, t5: renderT5, t6: renderT6, t7: renderT7, t8: renderT8, t9: renderT9 }[id] || renderResumen)(container);
   };
 })();

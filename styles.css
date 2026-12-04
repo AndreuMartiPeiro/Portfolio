@@ -3493,3 +3493,102 @@ body.zgz-mode {
   .servo-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .servo-chart { min-height: 240px; }
 }
+
+/* --- LEZG: resumen, fases 6 a 8 (lezg-fases.js) --- */
+.lezg-note { border-left: 3px solid var(--tertiary); }
+.lezg-dictamen-ok { border-color: var(--tertiary-line); background: var(--tertiary-soft); }
+.lezg-dictamen-ok .lezg-dictamen-lbl { color: var(--tertiary); }
+
+.lezg-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin-top: 1.2rem; }
+.lezg-flow-5 { grid-template-columns: repeat(5, 1fr); }
+.lezg-flow-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: all var(--dur-1) var(--ease-out);
+}
+.lezg-flow-card:hover { border-color: var(--accent-cyan); background: rgba(232, 85, 43, 0.08); transform: translateY(-2px); }
+.lezg-flow-card strong { color: var(--gray-50); font-weight: 600; font-size: 0.95rem; }
+.lezg-flow-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.lezg-flow-n { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--text-muted); text-transform: uppercase; }
+.lezg-flow-val { font-family: var(--font-mono); font-size: 1.25rem !important; font-weight: 500 !important; color: var(--accent) !important; }
+
+.lezg-link-tema {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lezg-link-tema:hover { color: var(--gray-50); border-color: var(--accent-cyan); }
+.lezg-act-table td { vertical-align: top; line-height: 1.5; }
+.lezg-tipo { font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.lezg-tipo-operativa { color: var(--tertiary); }
+.lezg-tipo-obra { color: var(--accent); }
+.lezg-tipo-tramite { color: var(--warn); }
+
+.lezg-calc-controls-2 { grid-template-columns: 1fr 1fr; align-items: start; }
+.lezg-calc-controls-2 .button-toggle-group { flex-wrap: wrap; }
+
+/* Barras comparativas con marcas de referencia */
+.lezg-bars { display: flex; flex-direction: column; gap: 0.55rem; margin: 1.4rem 0 1rem; }
+.lezg-bar-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 210px) 1fr minmax(120px, 190px);
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+.lezg-bar-row.active { background: rgba(232, 85, 43, 0.1); }
+.lezg-bar-lbl { color: var(--text-primary); }
+.lezg-bar-val { font-family: var(--font-mono); font-size: 0.8rem; color: var(--gray-50); }
+.lezg-bar-track { position: relative; height: 14px; background: rgba(255, 255, 255, 0.06); border-radius: 999px; }
+.lezg-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; transition: width var(--dur-2, 0.3s) var(--ease-out); }
+.lezg-bar-verde { background: var(--tertiary); }
+.lezg-bar-ambar { background: var(--warn); }
+.lezg-bar-rojo { background: var(--accent); }
+.lezg-bar-gris { background: var(--gray-600); }
+.lezg-bar-mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--gray-50); opacity: 0.85; }
+.lezg-bar-mark i { display: none; }
+.lezg-bars-leg { font-size: 0.78rem; color: var(--text-muted); margin: 0.4rem 0 0; display: flex; align-items: center; gap: 0.5rem; }
+.lezg-bars-leg-mark { display: inline-block; width: 2px; height: 14px; background: var(--gray-50); opacity: 0.85; }
+
+/* Marcado de la zona de aterrizaje (T7) */
+.lezg-zona-svg { margin: 1rem 0 0.5rem; }
+.lezg-zona-svg svg { width: 100%; height: auto; display: block; }
+.svg-pair { fill: var(--gray-50); opacity: 0.9; }
+.svg-pair.missing { fill: none; stroke: var(--text-muted); stroke-dasharray: 3 3; opacity: 1; }
+.svg-aim { fill: var(--warn); opacity: 0.9; }
+.svg-ref-line { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.svg-papi-line { stroke: var(--tertiary); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.svg-ref-lbl { fill: var(--accent); }
+.svg-aim-lbl { fill: var(--warn); }
+.svg-papi-lbl { fill: var(--tertiary); }
+.svg-mark-lbl { font-size: 11px; }
+
+@media (max-width: 900px) {
+  .lezg-flow, .lezg-flow-5 { grid-template-columns: 1fr 1fr; }
+  .lezg-calc-controls-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .lezg-flow, .lezg-flow-5 { grid-template-columns: 1fr; }
+  .lezg-bar-row { grid-template-columns: 1fr; gap: 0.3rem; }
+  .lezg-bar-val { text-align: right; }
+}
